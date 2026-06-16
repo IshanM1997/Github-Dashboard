@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>GitHub Activity Dashboard</title>
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════
+   DESIGN: Dark code-editor theme — ink black + neon jade
+   Signature: commit heatmap as the hero visual
+   ═══════════════════════════════════════════════════════ */
+:root {
+  --bg:        #0D1117;
+  --bg2:       #161B22;
+  --bg3:       #21262D;
+  --border:    #30363D;
+  --border2:   #3D444D;
+  --jade:      #3FB950;
+  --jade-dim:  rgba(63,185,80,.15);
+  --jade-glow: rgba(63,185,80,.35);
+  --blue:      #58A6FF;
+  --purple:    #BC8CFF;
+  --amber:     #E3B341;
+  --red:       #F85149;
+  --cyan:      #39D5FF;
+  --text:      #E6EDF3;
+  --text2:     #8B949E;
+  --text3:     #484F58;
+  --radius:    8px;
+  --font:      'Inter', system-ui, sans-serif;
+  --mono:      'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{font-size:14px;scroll-behavior:smooth;}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased;}
+
+/* ── Scrollbar */
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:var(--bg2);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:var(--text3);}
+
+/* ══ TOPBAR */
+.topbar{
+  position:sticky;top:0;z-index:100;
+  background:rgba(13,17,23,.9);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  padding:0 24px;height:60px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+}
+.brand{display:flex;align-items:center;gap:10px;}
+.brand-icon{
+  width:32px;height:32px;border-radius:var(--radius);
+  background:var(--jade);display:flex;align-items:center;justify-content:center;
+  font-size:1.1rem;
+}
+.brand-name{font-size:1rem;font-weight:700;letter-spacing:-.02em;}
+.brand-sub{font-size:.72rem;color:var(--text2);font-family:var(--mono);}
+
+/* ── Search bar */
+.search-form{display:flex;align-items:center;gap:8px;flex:1;max-width:520px;}
+.search-group{
+  display:flex;align-items:center;gap:0;flex:1;
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius);overflow:hidden;
+  transition:border-color .15s;
+}
+.search-group:focus-within{border-color:var(--jade);}
+.search-prefix{
+  padding:0 10px;color:var(--text2);font-family:var(--mono);
+  font-size:.82rem;border-right:1px solid var(--border);
+  height:36px;display:flex;align-items:center;white-space:nowrap;
+}
+.search-inp{
+  flex:1;background:none;border:none;outline:none;
+  padding:0 12px;height:36px;color:var(--text);font-size:.88rem;
+  font-family:var(--mono);
+}
+.search-inp::placeholder{color:var(--text3);}
+.token-inp{
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);
+  padding:0 12px;height:36px;color:var(--text);font-size:.78rem;
+  font-family:var(--mono);outline:none;width:220px;
+  transition:border-color .15s;
+}
+.token-inp:focus{border-color:var(--jade);}
+.token-inp::placeholder{color:var(--text3);}
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:0 16px;height:36px;border-radius:var(--radius);
+  font-size:.82rem;font-weight:600;border:none;cursor:pointer;
+  font-family:var(--font);transition:.15s;white-space:nowrap;
+}
+.btn:hover{filter:brightness(1.1);}
+.btn-jade{background:var(--jade);color:#0D1117;}
+.btn-ghost{background:var(--bg3);color:var(--text2);border:1px solid var(--border);}
+.btn-ghost:hover{color:var(--text);border-color:var(--border2);}
+.btn-red{background:rgba(248,81,73,.15);color:var(--red);border:1px solid rgba(248,81,73,.3);}
+
+/* ── Profiles strip */
+.profiles-strip{
+  background:var(--bg2);border-bottom:1px solid var(--border);
+  padding:8px 24px;display:flex;align-items:center;gap:8px;overflow-x:auto;
+  flex-shrink:0;
+}
+.profile-chip{
+  display:flex;align-items:center;gap:6px;
+  padding:5px 10px;border-radius:20px;cursor:pointer;
+  background:var(--bg3);border:1px solid var(--border);
+  font-size:.78rem;font-weight:500;color:var(--text2);
+  transition:.15s;white-space:nowrap;
+}
+.profile-chip.active{background:var(--jade-dim);border-color:var(--jade);color:var(--jade);}
+.profile-chip:hover:not(.active){border-color:var(--border2);color:var(--text);}
+.profile-chip img{width:18px;height:18px;border-radius:50%;}
+.chip-del{
+  background:none;border:none;cursor:pointer;color:inherit;
+  font-size:.75rem;margin-left:2px;opacity:.6;
+}
+.chip-del:hover{opacity:1;color:var(--red);}
+
+/* ══ MAIN LAYOUT */
+.main{
+  display:grid;grid-template-columns:240px 1fr;
+  min-height:calc(100vh - 60px);
+}
+@media(max-width:900px){.main{grid-template-columns:1fr;}}
+
+/* ── Sidebar */
+.sidebar{
+  border-right:1px solid var(--border);
+  padding:20px 0;background:var(--bg);
+  position:sticky;top:60px;height:calc(100vh - 60px);
+  overflow-y:auto;
+}
+.sidebar-section{padding:0 16px;margin-bottom:24px;}
+.sidebar-label{
+  font-size:.68rem;font-weight:700;color:var(--text3);
+  text-transform:uppercase;letter-spacing:.08em;
+  margin-bottom:8px;padding:0 8px;
+}
+.nav-item{
+  display:flex;align-items:center;gap:8px;
+  padding:7px 8px;border-radius:6px;cursor:pointer;
+  font-size:.83rem;color:var(--text2);transition:.12s;
+}
+.nav-item:hover{background:var(--bg3);color:var(--text);}
+.nav-item.active{background:var(--jade-dim);color:var(--jade);}
+.nav-icon{font-size:1rem;width:18px;text-align:center;}
+
+/* ── Profile card (sidebar) */
+.profile-card{
+  margin:0 16px 20px;padding:16px;
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);
+}
+.profile-avatar{
+  width:56px;height:56px;border-radius:50%;
+  border:2px solid var(--border);margin-bottom:10px;
+}
+.profile-name{font-size:.95rem;font-weight:700;margin-bottom:2px;}
+.profile-login{font-size:.78rem;color:var(--text2);font-family:var(--mono);margin-bottom:8px;}
+.profile-meta{font-size:.72rem;color:var(--text2);line-height:1.8;}
+.profile-meta span{color:var(--text);font-weight:500;}
+
+/* ── Content area */
+.content{padding:24px;overflow:hidden;}
+.section{display:none;}
+.section.active{display:block;}
+
+/* ── KPI cards */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:24px;}
+.kpi-card{
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);
+  padding:16px;position:relative;overflow:hidden;
+}
+.kpi-card::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:2px;
+}
+.kpi-card.jade::after{background:var(--jade);}
+.kpi-card.blue::after{background:var(--blue);}
+.kpi-card.purple::after{background:var(--purple);}
+.kpi-card.amber::after{background:var(--amber);}
+.kpi-card.red::after{background:var(--red);}
+.kpi-card.cyan::after{background:var(--cyan);}
+.kpi-icon{font-size:1.4rem;margin-bottom:8px;}
+.kpi-val{font-size:1.6rem;font-weight:800;font-family:var(--mono);letter-spacing:-.03em;margin-bottom:3px;}
+.kpi-lbl{font-size:.72rem;color:var(--text2);font-weight:500;}
+.kpi-sub{font-size:.68rem;color:var(--text3);margin-top:3px;}
+
+/* ── Chart grid */
+.chart-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.chart-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;}
+@media(max-width:1100px){.chart-grid-3{grid-template-columns:1fr 1fr;}}
+@media(max-width:700px){.chart-grid-2,.chart-grid-3{grid-template-columns:1fr;}}
+
+.chart-card{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius);overflow:hidden;
+}
+.chart-card.full{grid-column:1/-1;}
+.chart-header{
+  padding:14px 16px 0;display:flex;align-items:center;
+  justify-content:space-between;margin-bottom:4px;
+}
+.chart-title{font-size:.82rem;font-weight:600;color:var(--text);}
+.chart-sub{font-size:.7rem;color:var(--text2);}
+.plotly-wrap{height:260px;}
+.plotly-wrap.tall{height:320px;}
+.plotly-wrap.short{height:200px;}
+
+/* ── Data table */
+.data-table-wrap{overflow-x:auto;}
+.data-table{width:100%;border-collapse:collapse;font-size:.8rem;}
+.data-table thead th{
+  background:var(--bg3);padding:10px 14px;
+  text-align:left;font-size:.7rem;font-weight:600;
+  color:var(--text2);text-transform:uppercase;letter-spacing:.05em;
+  border-bottom:1px solid var(--border);white-space:nowrap;
+  position:sticky;top:0;z-index:1;
+}
+.data-table tbody tr{border-bottom:1px solid var(--bg3);transition:.1s;}
+.data-table tbody tr:hover{background:var(--bg3);}
+.data-table td{padding:10px 14px;vertical-align:middle;max-width:300px;}
+.data-table td.mono{font-family:var(--mono);font-size:.76rem;}
+.data-table td.num{text-align:right;font-family:var(--mono);}
+.data-table td.trunc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tbl-wrap-scroll{max-height:400px;overflow-y:auto;}
+
+/* ── Badges */
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:.67rem;font-weight:600;}
+.badge-jade{background:var(--jade-dim);color:var(--jade);}
+.badge-blue{background:rgba(88,166,255,.15);color:var(--blue);}
+.badge-purple{background:rgba(188,140,255,.15);color:var(--purple);}
+.badge-amber{background:rgba(227,179,65,.15);color:var(--amber);}
+.badge-red{background:rgba(248,81,73,.15);color:var(--red);}
+.badge-gray{background:var(--bg3);color:var(--text2);}
+
+/* ── Section header */
+.sec-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+.sec-title{font-size:1.1rem;font-weight:700;letter-spacing:-.02em;}
+.sec-sub{font-size:.78rem;color:var(--text2);margin-top:2px;}
+
+/* ── Status bar */
+.status-bar{
+  display:flex;align-items:center;gap:8px;
+  padding:8px 14px;border-radius:var(--radius);
+  font-size:.8rem;margin-bottom:20px;
+}
+.status-bar.running{background:rgba(88,166,255,.1);border:1px solid rgba(88,166,255,.25);color:var(--blue);}
+.status-bar.done{background:var(--jade-dim);border:1px solid rgba(63,185,80,.25);color:var(--jade);}
+.status-bar.error{background:rgba(248,81,73,.1);border:1px solid rgba(248,81,73,.25);color:var(--red);}
+.status-bar.idle{background:var(--bg2);border:1px solid var(--border);color:var(--text2);}
+.spin{display:inline-block;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Empty state */
+.empty{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:50vh;text-align:center;gap:14px;
+}
+.empty-icon{font-size:3.5rem;}
+.empty h2{font-size:1.2rem;font-weight:700;color:var(--text);}
+.empty p{font-size:.85rem;color:var(--text2);max-width:400px;line-height:1.7;}
+
+/* ── Language bar */
+.lang-bar{height:8px;border-radius:4px;overflow:hidden;display:flex;margin:8px 0;}
+.lang-seg{height:100%;transition:width .4s ease;}
+.lang-legend{display:flex;flex-wrap:wrap;gap:8px;}
+.lang-dot{display:flex;align-items:center;gap:5px;font-size:.75rem;color:var(--text2);}
+.lang-dot::before{content:'';width:10px;height:10px;border-radius:2px;flex-shrink:0;}
+
+/* ── Timeline */
+.timeline{display:flex;flex-direction:column;gap:8px;}
+.tl-item{
+  display:flex;gap:12px;padding:10px 0;
+  border-bottom:1px solid var(--bg3);
+}
+.tl-dot{
+  width:8px;height:8px;border-radius:50%;flex-shrink:0;
+  margin-top:5px;background:var(--jade);
+}
+.tl-content{flex:1;min-width:0;}
+.tl-title{font-size:.83rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tl-meta{font-size:.71rem;color:var(--text2);margin-top:2px;font-family:var(--mono);}
+
+/* ── Heatmap cell colours (GitHub-style) */
+.h0{fill:#161B22!important;} .h1{fill:#0E4429!important;} .h2{fill:#006D32!important;}
+.h3{fill:#26A641!important;} .h4{fill:#39D353!important;}
+
+/* ── Toast */
+.toast-wrap{position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+.toast{
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);
+  padding:11px 16px;font-size:.82rem;min-width:240px;
+  box-shadow:0 8px 32px rgba(0,0,0,.6);
+  animation:slideIn .2s ease;display:flex;align-items:center;gap:8px;
+}
+.toast.success{border-color:rgba(63,185,80,.4);}
+.toast.error{border-color:rgba(248,81,73,.4);}
+.toast.info{border-color:rgba(88,166,255,.4);}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+
+/* ── Repo card */
+.repo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;}
+.repo-card{
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);
+  padding:16px;transition:.15s;
+}
+.repo-card:hover{border-color:var(--border2);}
+.repo-name{font-size:.88rem;font-weight:600;color:var(--blue);margin-bottom:4px;font-family:var(--mono);}
+.repo-desc{font-size:.76rem;color:var(--text2);line-height:1.5;margin-bottom:10px;min-height:32px;}
+.repo-meta{display:flex;align-items:center;gap:12px;font-size:.72rem;color:var(--text2);}
+.repo-meta span{display:flex;align-items:center;gap:3px;}
+.lang-dot-sm{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+</style>
+</head>
+<body>
+
+<!-- ══ TOPBAR ══ -->
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-icon">🐙</div>
+    <div>
+      <div class="brand-name">GitPulse</div>
+      <div class="brand-sub">Activity Dashboard</div>
+    </div>
+  </div>
+
+  <div class="search-form">
+    <div class="search-group">
+      <span class="search-prefix">github.com /</span>
+      <input class="search-inp" id="login-inp" placeholder="username or org…"
+        onkeydown="if(event.key==='Enter')startFetch()">
+    </div>
+    <input class="token-inp" id="token-inp" type="password"
+      placeholder="ghp_… token (optional, for ↑ rate limits)"
+      title="GitHub Personal Access Token — needed for private data or high rate limits">
+    <button class="btn btn-jade" onclick="startFetch()">
+      <span>⬇</span> Fetch
+    </button>
+  </div>
+
+  <div id="rate-info" style="font-size:.72rem;color:var(--text3);font-family:var(--mono);white-space:nowrap;"></div>
+</header>
+
+<!-- ══ PROFILES STRIP ══ -->
+<div class="profiles-strip" id="profiles-strip" style="display:none;">
+  <span style="font-size:.72rem;color:var(--text3);white-space:nowrap;">Tracked:</span>
+  <div id="profile-chips"></div>
+</div>
+
+<!-- ══ MAIN ══ -->
+<div class="main" id="main-layout">
+
+  <!-- Sidebar -->
+  <nav class="sidebar" id="sidebar" style="display:none;">
+    <div class="profile-card" id="sidebar-profile"></div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Dashboard</div>
+      <div class="nav-item active" onclick="showSection('overview')" id="nav-overview">
+        <span class="nav-icon">📊</span> Overview
+      </div>
+      <div class="nav-item" onclick="showSection('commits')" id="nav-commits">
+        <span class="nav-icon">⚡</span> Commits
+      </div>
+      <div class="nav-item" onclick="showSection('prs')" id="nav-prs">
+        <span class="nav-icon">🔀</span> Pull Requests
+      </div>
+      <div class="nav-item" onclick="showSection('issues')" id="nav-issues">
+        <span class="nav-icon">🐛</span> Issues
+      </div>
+      <div class="nav-item" onclick="showSection('repos')" id="nav-repos">
+        <span class="nav-icon">📁</span> Repositories
+      </div>
+      <div class="nav-item" onclick="showSection('languages')" id="nav-languages">
+        <span class="nav-icon">💻</span> Languages
+      </div>
+    </div>
+  </nav>
+
+  <!-- Content -->
+  <main class="content" id="content">
+
+    <!-- ── LANDING ── -->
+    <div class="section active" id="section-landing">
+      <div class="empty">
+        <div class="empty-icon">🐙</div>
+        <h2>GitHub Activity Dashboard</h2>
+        <p>Enter a GitHub username or organization name above and click <strong>Fetch</strong> to pull commit history, PR metrics, issue close rates, language usage, and more — all stored locally in SQLite.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px;">
+          <button class="btn btn-ghost" onclick="quickLoad('torvalds')">Try torvalds</button>
+          <button class="btn btn-ghost" onclick="quickLoad('gvanrossum')">Try gvanrossum</button>
+          <button class="btn btn-ghost" onclick="quickLoad('microsoft')">Try microsoft</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── FETCHING ── -->
+    <div class="section" id="section-fetching">
+      <div class="empty">
+        <div class="empty-icon"><span class="spin">⚙</span></div>
+        <h2 id="fetch-title">Fetching data…</h2>
+        <p id="fetch-msg">Calling GitHub API — this takes 15–60 seconds depending on repo count.</p>
+        <div class="status-bar running" id="fetch-status-bar" style="margin-top:16px;"></div>
+      </div>
+    </div>
+
+    <!-- ── OVERVIEW ── -->
+    <div class="section" id="section-overview">
+      <div class="sec-header">
+        <div>
+          <div class="sec-title" id="ov-title">Overview</div>
+          <div class="sec-sub" id="ov-sub">Loading…</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="refreshDashboard()" style="font-size:.76rem;padding:0 10px;height:30px;">🔄 Refresh</button>
+      </div>
+
+      <div id="fetch-status-overview" class="status-bar idle" style="display:none;"></div>
+
+      <!-- KPI row -->
+      <div class="kpi-grid" id="kpi-grid"></div>
+
+      <!-- Charts row 1 -->
+      <div class="chart-grid-2">
+        <div class="chart-card full">
+          <div class="chart-header">
+            <div><div class="chart-title">Commit Activity — Monthly</div><div class="chart-sub">Commits per month across all tracked repos</div></div>
+          </div>
+          <div class="plotly-wrap tall" id="chart-monthly"></div>
+        </div>
+      </div>
+
+      <!-- Charts row 2 -->
+      <div class="chart-grid-3">
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">PR Status</div></div>
+          <div class="plotly-wrap short" id="chart-pr-states"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">Issue Status</div></div>
+          <div class="plotly-wrap short" id="chart-issue-states"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">Top Languages</div></div>
+          <div class="plotly-wrap short" id="chart-lang-donut"></div>
+        </div>
+      </div>
+
+      <!-- Charts row 3 -->
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">Commits by Hour of Day</div><div class="chart-sub">When does this developer work?</div></div>
+          <div class="plotly-wrap" id="chart-by-hour"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">Commits by Day of Week</div></div>
+          <div class="plotly-wrap" id="chart-by-weekday"></div>
+        </div>
+      </div>
+
+      <!-- Charts row 4 -->
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">PR Merge Time Distribution</div><div class="chart-sub">Hours from open → merged</div></div>
+          <div class="plotly-wrap" id="chart-pr-time"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">Issue Close Time Distribution</div><div class="chart-sub">Hours from open → closed</div></div>
+          <div class="plotly-wrap" id="chart-issue-time"></div>
+        </div>
+      </div>
+
+      <!-- Top repos -->
+      <div class="chart-card" style="margin-top:0;">
+        <div class="chart-header">
+          <div class="chart-title">Top Repositories by Stars</div>
+        </div>
+        <div class="plotly-wrap" id="chart-top-repos"></div>
+      </div>
+    </div>
+
+    <!-- ── COMMITS ── -->
+    <div class="section" id="section-commits">
+      <div class="sec-header">
+        <div><div class="sec-title">Commit History</div><div class="sec-sub" id="commits-sub"></div></div>
+      </div>
+
+      <!-- Commit heatmap -->
+      <div class="chart-card" style="margin-bottom:16px;">
+        <div class="chart-header"><div class="chart-title">Commit Heatmap</div><div class="chart-sub">Daily commit frequency</div></div>
+        <div class="plotly-wrap" id="chart-heatmap"></div>
+      </div>
+
+      <!-- Code churn chart -->
+      <div class="chart-card" style="margin-bottom:16px;">
+        <div class="chart-header">
+          <div class="chart-title">Code Churn by Repository</div>
+          <div class="chart-sub">Lines added vs deleted</div>
+        </div>
+        <div class="plotly-wrap tall" id="chart-churn"></div>
+      </div>
+
+      <!-- Recent commits table -->
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">Recent Commits</div></div>
+        <div class="data-table-wrap tbl-wrap-scroll">
+          <table class="data-table">
+            <thead><tr>
+              <th>SHA</th><th>Repository</th><th>Message</th>
+              <th>Author</th><th>Date</th><th>+/-</th>
+            </tr></thead>
+            <tbody id="commits-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PULL REQUESTS ── -->
+    <div class="section" id="section-prs">
+      <div class="sec-header">
+        <div><div class="sec-title">Pull Requests</div><div class="sec-sub" id="prs-sub"></div></div>
+      </div>
+
+      <div class="chart-grid-2" style="margin-bottom:16px;">
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">PR Merge Rate Over Time</div></div>
+          <div class="plotly-wrap" id="chart-pr-monthly"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">PR Size Distribution</div><div class="chart-sub">Lines changed per PR</div></div>
+          <div class="plotly-wrap" id="chart-pr-size"></div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">Recent Pull Requests</div></div>
+        <div class="data-table-wrap tbl-wrap-scroll">
+          <table class="data-table">
+            <thead><tr>
+              <th>Repository</th><th>Title</th><th>State</th>
+              <th>Author</th><th>Opened</th><th>Merged</th><th>+/-</th>
+            </tr></thead>
+            <tbody id="prs-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ISSUES ── -->
+    <div class="section" id="section-issues">
+      <div class="sec-header">
+        <div><div class="sec-title">Issues</div><div class="sec-sub" id="issues-sub"></div></div>
+      </div>
+
+      <div class="chart-grid-2" style="margin-bottom:16px;">
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">Issues Opened vs Closed by Month</div></div>
+          <div class="plotly-wrap" id="chart-issues-monthly"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">Close Rate by Repository</div></div>
+          <div class="plotly-wrap" id="chart-issue-close-rate"></div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">Recent Issues</div></div>
+        <div class="data-table-wrap tbl-wrap-scroll">
+          <table class="data-table">
+            <thead><tr>
+              <th>Repository</th><th>Title</th><th>State</th>
+              <th>Author</th><th>Opened</th><th>Closed</th><th>💬</th>
+            </tr></thead>
+            <tbody id="issues-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── REPOS ── -->
+    <div class="section" id="section-repos">
+      <div class="sec-header">
+        <div><div class="sec-title">Repositories</div><div class="sec-sub" id="repos-sub"></div></div>
+        <div style="display:flex;gap:8px;">
+          <select id="repo-sort" onchange="renderRepos()" style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:0 10px;height:30px;color:var(--text);font-size:.78rem;">
+            <option value="stars">Sort by Stars</option>
+            <option value="forks">Sort by Forks</option>
+            <option value="updated">Sort by Updated</option>
+          </select>
+        </div>
+      </div>
+      <div class="repo-grid" id="repo-grid"></div>
+    </div>
+
+    <!-- ── LANGUAGES ── -->
+    <div class="section" id="section-languages">
+      <div class="sec-header">
+        <div><div class="sec-title">Language Usage</div><div class="sec-sub">Bytes of code by language across all repositories</div></div>
+      </div>
+
+      <div class="chart-grid-2" style="margin-bottom:16px;">
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">Language Breakdown</div></div>
+          <div class="plotly-wrap tall" id="chart-lang-pie"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">Language by Bytes</div></div>
+          <div class="plotly-wrap tall" id="chart-lang-bar"></div>
+        </div>
+      </div>
+
+      <div id="lang-bar-visual" style="margin-bottom:16px;"></div>
+
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">Language Details</div></div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr><th>#</th><th>Language</th><th class="num">Bytes</th><th class="num">Share %</th></tr></thead>
+            <tbody id="lang-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ══ TOAST ══ -->
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════════════════════════ -->
+<script>
+const API = 'http://localhost:8000/api';
+
+/* ── STATE ─────────────────────────────────────────────────────────────────── */
+let currentLogin  = '';
+let dashData      = null;
+let profilesList  = [];
+let pollTimer     = null;
+let currentSection = 'landing';
+
+const LANG_COLORS = {
+  'JavaScript':'#f1e05a','TypeScript':'#3178c6','Python':'#3572A5','Java':'#b07219',
+  'C++':'#f34b7d','C':'#555555','C#':'#178600','Go':'#00ADD8','Rust':'#dea584',
+  'Ruby':'#701516','PHP':'#4F5D95','Swift':'#F05138','Kotlin':'#A97BFF',
+  'Scala':'#c22d40','Shell':'#89e051','HTML':'#e34c26','CSS':'#563d7c',
+  'Vue':'#41b883','Dart':'#00B4AB','R':'#198CE7','MATLAB':'#e16737',
+  'Jupyter Notebook':'#DA5B0B','Dockerfile':'#384d54','Makefile':'#427819',
+};
+const COLOR_SEQ = ['#3FB950','#58A6FF','#BC8CFF','#E3B341','#F85149',
+                   '#39D5FF','#FF7B72','#FFA657','#D2A8FF','#79C0FF'];
+const PLOTLY_LAYOUT = {
+  paper_bgcolor:'transparent', plot_bgcolor:'transparent',
+  font:{family:'Inter,system-ui',color:'#8B949E',size:11},
+  margin:{t:10,r:10,b:40,l:50},
+  xaxis:{gridcolor:'#21262D',linecolor:'#30363D',tickfont:{color:'#8B949E'}},
+  yaxis:{gridcolor:'#21262D',linecolor:'#30363D',tickfont:{color:'#8B949E'}},
+  showlegend:false,
+};
+const PLY_CFG = {displayModeBar:false,responsive:true};
+
+/* ── UTILS ─────────────────────────────────────────────────────────────────── */
+function fmtNum(n){ return n?.toLocaleString() ?? '—'; }
+function fmtDate(s){ if(!s) return '—'; return s.slice(0,10); }
+function fmtHours(h){ if(h===null||h===undefined) return '—'; if(h<24) return h.toFixed(1)+'h'; return (h/24).toFixed(1)+'d'; }
+function fmtBytes(b){ if(b>1e9) return (b/1e9).toFixed(1)+'GB'; if(b>1e6) return (b/1e6).toFixed(1)+'MB'; return (b/1e3).toFixed(0)+'KB'; }
+function langColor(l){ return LANG_COLORS[l] || '#8B949E'; }
+function seqColor(i){ return COLOR_SEQ[i % COLOR_SEQ.length]; }
+
+function toast(msg, type='info'){
+  const w = document.getElementById('toast-wrap');
+  const d = document.createElement('div');
+  d.className = `toast ${type}`;
+  const icons = {success:'✅',error:'❌',info:'ℹ️'};
+  d.innerHTML = `<span>${icons[type]||'ℹ️'}</span> ${msg}`;
+  w.appendChild(d);
+  setTimeout(()=>{ d.style.opacity='0'; d.style.transition='.3s'; }, 3500);
+  setTimeout(()=> d.remove(), 3900);
+}
+
+/* ── NAVIGATION ─────────────────────────────────────────────────────────────*/
+function showSection(name){
+  document.querySelectorAll('.section').forEach(s=> s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=> n.classList.remove('active'));
+  document.getElementById('section-'+name)?.classList.add('active');
+  document.getElementById('nav-'+name)?.classList.add('active');
+  currentSection = name;
+  if(dashData) renderSection(name);
+}
+
+/* ── PROFILES STRIP ─────────────────────────────────────────────────────────*/
+async function loadProfilesList(){
+  const r = await fetch(`${API}/profiles`).catch(()=>({json:()=>[]}));
+  profilesList = await r.json().catch(()=>[]);
+  renderProfileStrip();
+}
+
+function renderProfileStrip(){
+  const strip = document.getElementById('profiles-strip');
+  const chips = document.getElementById('profile-chips');
+  if(!profilesList.length){ strip.style.display='none'; return; }
+  strip.style.display='flex';
+  chips.innerHTML = profilesList.map(p=>`
+    <div class="profile-chip ${p.login===currentLogin?'active':''}" onclick="loadDashboard('${p.login}')">
+      <img src="${p.avatar_url||''}" onerror="this.style.display='none'">
+      ${p.login}
+      <button class="chip-del" onclick="event.stopPropagation();removeProfile('${p.login}')" title="Remove">×</button>
+    </div>`).join('');
+}
+
+async function removeProfile(login){
+  if(!confirm(`Remove all data for ${login}?`)) return;
+  await fetch(`${API}/profiles/${login}`,{method:'DELETE'});
+  if(currentLogin===login){
+    currentLogin=''; dashData=null;
+    document.getElementById('sidebar').style.display='none';
+    document.getElementById('main-layout').style.gridTemplateColumns='1fr';
+    showSection('landing');
+  }
+  toast(`Removed ${login}`,'info');
+  await loadProfilesList();
+}
+
+/* ── FETCH ───────────────────────────────────────────────────────────────────*/
+function quickLoad(login){
+  document.getElementById('login-inp').value = login;
+  startFetch();
+}
+
+async function startFetch(){
+  const login = document.getElementById('login-inp').value.trim().replace('@','');
+  const token = document.getElementById('token-inp').value.trim();
+  if(!login){ toast('Enter a GitHub username','error'); return; }
+
+  currentLogin = login;
+
+  // Switch to fetching view
+  document.getElementById('sidebar').style.display='none';
+  document.getElementById('main-layout').style.gridTemplateColumns='1fr';
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('section-fetching').classList.add('active');
+  document.getElementById('fetch-title').textContent = `Fetching ${login}…`;
+  document.getElementById('fetch-msg').textContent   = 'Calling GitHub API — commits, PRs, issues, languages…';
+
+  // POST to /api/fetch
+  const r = await fetch(`${API}/fetch`,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({login, token: token || undefined})
+  }).catch(e=>{ toast('Cannot reach server: '+e.message,'error'); return null; });
+
+  if(!r){ return; }
+  const data = await r.json();
+  if(data.error){ toast(data.error,'error'); showSection('landing'); return; }
+
+  toast(`Fetch started for ${login}`,'info');
+  pollFetchStatus(login);
+}
+
+function pollFetchStatus(login){
+  if(pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(async()=>{
+    const r    = await fetch(`${API}/fetch/status/${login}`).catch(()=>null);
+    if(!r) return;
+    const data = await r.json();
+    const bar  = document.getElementById('fetch-status-bar');
+    bar.textContent = data.message || data.status;
+
+    if(data.status==='done'){
+      clearInterval(pollTimer);
+      toast(`Data loaded for ${login}!`,'success');
+      await loadProfilesList();
+      await loadDashboard(login);
+    } else if(data.status==='error'){
+      clearInterval(pollTimer);
+      toast('Fetch error: '+data.message,'error');
+      bar.className='status-bar error';
+      bar.textContent = data.message;
+    }
+  }, 2000);
+}
+
+/* ── LOAD DASHBOARD ──────────────────────────────────────────────────────────*/
+async function loadDashboard(login){
+  currentLogin = login;
+  const r = await fetch(`${API}/dashboard/${login}`).catch(e=>{
+    toast('Server error: '+e.message,'error'); return null;
+  });
+  if(!r){ return; }
+  if(!r.ok){
+    const e = await r.json();
+    toast(e.error||'Dashboard load failed','error');
+    showSection('landing'); return;
+  }
+  dashData = await r.json();
+
+  // Show sidebar + layout
+  document.getElementById('sidebar').style.display='';
+  document.getElementById('main-layout').style.gridTemplateColumns='240px 1fr';
+
+  renderSidebar();
+  renderProfileStrip();
+  showSection('overview');
+}
+
+async function refreshDashboard(){
+  if(!currentLogin) return;
+  toast('Refreshing…','info');
+  await loadDashboard(currentLogin);
+}
+
+/* ── SIDEBAR ─────────────────────────────────────────────────────────────────*/
+function renderSidebar(){
+  const p = dashData.profile;
+  const s = dashData.summary;
+  document.getElementById('sidebar-profile').innerHTML = `
+    <img class="profile-avatar" src="${p.avatar_url||''}" onerror="this.style.display='none'">
+    <div class="profile-name">${p.name||p.login}</div>
+    <div class="profile-login">@${p.login}</div>
+    <div class="profile-meta">
+      📦 <span>${fmtNum(s.repos_total)}</span> repos<br>
+      ⭐ <span>${fmtNum(s.stars_total)}</span> stars<br>
+      👥 <span>${fmtNum(p.followers)}</span> followers<br>
+      ${p.location?`📍 <span>${p.location}</span><br>`:''}
+    </div>`;
+}
+
+/* ── SECTION ROUTER ──────────────────────────────────────────────────────────*/
+function renderSection(name){
+  const fn = {
+    overview:  renderOverview,
+    commits:   renderCommits,
+    prs:       renderPRs,
+    issues:    renderIssues,
+    repos:     renderRepos,
+    languages: renderLanguages,
+  }[name];
+  if(fn) fn();
+}
+
+/* ── OVERVIEW ────────────────────────────────────────────────────────────────*/
+function renderOverview(){
+  const d = dashData;
+  const s = d.summary;
+  const p = d.profile;
+
+  document.getElementById('ov-title').textContent = `${p.name||p.login} — Activity Overview`;
+  document.getElementById('ov-sub').textContent   =
+    `${p.type} · ${p.public_repos} public repos · Member since ${fmtDate(p.created_at)}`;
+
+  // KPIs
+  document.getElementById('kpi-grid').innerHTML = [
+    {icon:'⚡',val:fmtNum(s.commits_total), lbl:'Commits',     sub:'sampled',        cls:'jade'},
+    {icon:'🔀',val:fmtNum(s.prs_total),     lbl:'Pull Requests',sub:`${s.pr_merge_rate}% merged`, cls:'blue'},
+    {icon:'🐛',val:fmtNum(s.issues_total),  lbl:'Issues',      sub:`${s.issue_close_rate}% closed`,cls:'purple'},
+    {icon:'📁',val:fmtNum(s.repos_total),   lbl:'Repositories',sub:'public',          cls:'amber'},
+    {icon:'⭐',val:fmtNum(s.stars_total),   lbl:'Total Stars', sub:'across all repos',cls:'amber'},
+    {icon:'⏱',val:fmtHours(s.avg_pr_merge_h),lbl:'Avg PR Merge',sub:'open → merged', cls:'cyan'},
+    {icon:'🔒',val:fmtHours(s.avg_issue_close_h),lbl:'Avg Issue Close',sub:'open → closed',cls:'red'},
+    {icon:'💻',val:s.top_language||'—',     lbl:'Top Language',sub:'by bytes',        cls:'jade'},
+  ].map(k=>`
+    <div class="kpi-card ${k.cls}">
+      <div class="kpi-icon">${k.icon}</div>
+      <div class="kpi-val">${k.val}</div>
+      <div class="kpi-lbl">${k.lbl}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>`).join('');
+
+  // Monthly commits bar
+  const mc = d.monthly_commits;
+  Plotly.newPlot('chart-monthly', [{
+    x: Object.keys(mc), y: Object.values(mc),
+    type:'bar', marker:{color:Object.keys(mc).map((_,i,a)=>i===a.length-1?'#3FB950':'rgba(63,185,80,.5)'),
+    line:{width:0}},
+    hovertemplate:'%{x}<br><b>%{y} commits</b><extra></extra>',
+  }], {...PLOTLY_LAYOUT, margin:{t:10,r:10,b:50,l:50}}, PLY_CFG);
+
+  // PR states donut
+  const ps = d.pr_states;
+  Plotly.newPlot('chart-pr-states',[{
+    values:[ps.merged,ps.closed,ps.open],
+    labels:['Merged','Closed','Open'],
+    type:'pie',hole:.55,
+    marker:{colors:['#3FB950','#8B949E','#58A6FF']},
+    textinfo:'percent', hoverinfo:'label+value',
+  }],{...PLOTLY_LAYOUT, margin:{t:10,r:10,b:10,l:10}, showlegend:true,
+      legend:{orientation:'h',y:-0.1,font:{color:'#8B949E'}}}, PLY_CFG);
+
+  // Issue states donut
+  const is = d.issue_states;
+  Plotly.newPlot('chart-issue-states',[{
+    values:[is.closed||0,is.open||0],
+    labels:['Closed','Open'],
+    type:'pie',hole:.55,
+    marker:{colors:['#BC8CFF','#484F58']},
+    textinfo:'percent', hoverinfo:'label+value',
+  }],{...PLOTLY_LAYOUT, margin:{t:10,r:10,b:10,l:10}, showlegend:true,
+      legend:{orientation:'h',y:-0.1,font:{color:'#8B949E'}}}, PLY_CFG);
+
+  // Language donut
+  const langs = d.languages.slice(0,8);
+  const total = langs.reduce((a,l)=>a+l.total_bytes,0);
+  Plotly.newPlot('chart-lang-donut',[{
+    values: langs.map(l=>l.total_bytes),
+    labels: langs.map(l=>l.language),
+    type:'pie', hole:.5,
+    marker:{colors: langs.map(l=>langColor(l.language))},
+    textinfo:'percent', hovertemplate:'%{label}<br><b>%{percent}</b><extra></extra>',
+  }],{...PLOTLY_LAYOUT,margin:{t:10,r:10,b:10,l:10},showlegend:true,
+      legend:{orientation:'h',y:-0.15,font:{color:'#8B949E',size:10}}},PLY_CFG);
+
+  // By hour
+  const hours = Array.from({length:24},(_,i)=>i);
+  const hMap  = Object.fromEntries(d.by_hour.map(r=>[r.hour,r.count]));
+  Plotly.newPlot('chart-by-hour',[{
+    x:hours, y:hours.map(h=>hMap[h]||0),
+    type:'bar', marker:{color:'rgba(63,185,80,.6)',line:{width:0}},
+    hovertemplate:'%{x}:00<br><b>%{y} commits</b><extra></extra>',
+  }],{...PLOTLY_LAYOUT,
+      xaxis:{...PLOTLY_LAYOUT.xaxis, tickvals:[0,4,8,12,16,20],
+             ticktext:['12am','4am','8am','12pm','4pm','8pm']}},PLY_CFG);
+
+  // By weekday
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const wMap  = Object.fromEntries(d.by_weekday.map(r=>[r.weekday,r.count]));
+  Plotly.newPlot('chart-by-weekday',[{
+    x:days, y:days.map((_,i)=>wMap[i]||0),
+    type:'bar',
+    marker:{color:days.map((_,i)=>[0,6].includes(i)?'rgba(248,81,73,.5)':'rgba(88,166,255,.6)'),
+            line:{width:0}},
+    hovertemplate:'%{x}<br><b>%{y} commits</b><extra></extra>',
+  }],PLOTLY_LAYOUT,PLY_CFG);
+
+  // PR merge time histogram
+  if(d.pr_merge_times.length){
+    Plotly.newPlot('chart-pr-time',[{
+      x:d.pr_merge_times, type:'histogram',
+      nbinsx:20, marker:{color:'rgba(63,185,80,.6)',line:{width:0}},
+      hovertemplate:'%{x}h<br><b>%{y} PRs</b><extra></extra>',
+    }],{...PLOTLY_LAYOUT, xaxis:{...PLOTLY_LAYOUT.xaxis,title:'Hours to merge'}},PLY_CFG);
+  } else {
+    document.getElementById('chart-pr-time').innerHTML='<div style="text-align:center;padding:60px;color:var(--text3);">No merged PR data</div>';
+  }
+
+  // Issue close time histogram
+  if(d.issue_close_times.length){
+    Plotly.newPlot('chart-issue-time',[{
+      x:d.issue_close_times, type:'histogram',
+      nbinsx:20, marker:{color:'rgba(188,140,255,.6)',line:{width:0}},
+      hovertemplate:'%{x}h<br><b>%{y} issues</b><extra></extra>',
+    }],{...PLOTLY_LAYOUT, xaxis:{...PLOTLY_LAYOUT.xaxis,title:'Hours to close'}},PLY_CFG);
+  } else {
+    document.getElementById('chart-issue-time').innerHTML='<div style="text-align:center;padding:60px;color:var(--text3);">No closed issue data</div>';
+  }
+
+  // Top repos horizontal bar
+  const tr = d.top_repos.slice(0,10);
+  Plotly.newPlot('chart-top-repos',[{
+    x: tr.map(r=>r.stargazers),
+    y: tr.map(r=>r.name),
+    type:'bar', orientation:'h',
+    marker:{color:tr.map((_,i)=>seqColor(i)),line:{width:0}},
+    hovertemplate:'<b>%{y}</b><br>⭐ %{x}<extra></extra>',
+    text: tr.map(r=>r.language||''),
+    textposition:'auto',
+  }],{
+    ...PLOTLY_LAYOUT, height:320,
+    margin:{t:10,r:60,b:30,l:160},
+    yaxis:{...PLOTLY_LAYOUT.yaxis, automargin:true},
+  },PLY_CFG);
+}
+
+/* ── COMMITS ─────────────────────────────────────────────────────────────────*/
+function renderCommits(){
+  const d = dashData;
+  document.getElementById('commits-sub').textContent =
+    `${fmtNum(d.summary.commits_total)} commits sampled from top repos`;
+
+  // Heatmap using Plotly calendar-style scatter
+  const hm = d.heatmap;
+  if(hm.length){
+    Plotly.newPlot('chart-heatmap',[{
+      x: hm.map(r=>r.day),
+      y: hm.map(()=>0),
+      mode:'markers',
+      marker:{
+        size:12,
+        color: hm.map(r=>r.count),
+        colorscale:[[0,'#161B22'],[0.25,'#0E4429'],[0.5,'#006D32'],[0.75,'#26A641'],[1,'#39D353']],
+        showscale:true,
+        colorbar:{tickfont:{color:'#8B949E'},thickness:12,len:0.8},
+      },
+      hovertemplate:'%{x}<br><b>%{marker.color} commits</b><extra></extra>',
+    }],{
+      ...PLOTLY_LAYOUT,
+      height:120,
+      yaxis:{visible:false,fixedrange:true},
+      xaxis:{...PLOTLY_LAYOUT.xaxis,type:'date'},
+      margin:{t:10,r:60,b:40,l:10},
+    },PLY_CFG);
+  }
+
+  // Churn chart
+  const churn = d.churn;
+  const repoNames = Object.keys(churn).slice(0,10);
+  const adds = repoNames.map(r=>churn[r].additions);
+  const dels = repoNames.map(r=>churn[r].deletions);
+  const labels = repoNames.map(r=>r.split('/')[1]||r);
+  Plotly.newPlot('chart-churn',[
+    {x:labels, y:adds, name:'Additions', type:'bar',
+     marker:{color:'rgba(63,185,80,.7)',line:{width:0}},
+     hovertemplate:'%{x}<br>+%{y} lines<extra></extra>'},
+    {x:labels, y:dels.map(v=>-v), name:'Deletions', type:'bar',
+     marker:{color:'rgba(248,81,73,.6)',line:{width:0}},
+     hovertemplate:'%{x}<br>-%{customdata} lines<extra></extra>',
+     customdata:dels},
+  ],{
+    ...PLOTLY_LAYOUT, barmode:'overlay',
+    showlegend:true, legend:{font:{color:'#8B949E'},bgcolor:'transparent'},
+    yaxis:{...PLOTLY_LAYOUT.yaxis,
+           tickformat:',',
+           tickvals:undefined,
+           title:'Lines'},
+  },PLY_CFG);
+
+  // Commits table
+  const tbody = document.getElementById('commits-tbody');
+  tbody.innerHTML = d.recent_commits.map(c=>`<tr>
+    <td class="mono" style="color:var(--blue);">${c.sha.slice(0,7)}</td>
+    <td class="trunc mono" style="max-width:140px;color:var(--text2);">${c.repo_full.split('/')[1]||c.repo_full}</td>
+    <td class="trunc" style="max-width:280px;">${c.message.split('\n')[0]}</td>
+    <td class="mono" style="color:var(--text2);">${c.author||'—'}</td>
+    <td class="mono" style="color:var(--text2);">${fmtDate(c.committed_at)}</td>
+    <td class="num" style="font-size:.72rem;">
+      <span style="color:var(--jade)">+${fmtNum(c.additions)}</span>
+      <span style="color:var(--red)"> -${fmtNum(c.deletions)}</span>
+    </td>
+  </tr>`).join('');
+}
+
+/* ── PULL REQUESTS ───────────────────────────────────────────────────────────*/
+function renderPRs(){
+  const d = dashData;
+  document.getElementById('prs-sub').textContent =
+    `${fmtNum(d.summary.prs_total)} PRs · ${d.summary.pr_merge_rate}% merge rate · avg ${fmtHours(d.summary.avg_pr_merge_h)} to merge`;
+
+  // PRs by month
+  const byMonth = {};
+  for(const pr of d.recent_prs.concat([])){
+    const m = (pr.created_at||'').slice(0,7);
+    if(!m) continue;
+    if(!byMonth[m]) byMonth[m]={open:0,merged:0,closed:0};
+    if(pr.merged_at) byMonth[m].merged++;
+    else if(pr.state==='open') byMonth[m].open++;
+    else byMonth[m].closed++;
+  }
+  // Use all PRs from dashData
+  const allPRs = dashData.recent_prs;
+  const mKeys  = [...new Set(allPRs.map(p=>(p.created_at||'').slice(0,7)).filter(Boolean))].sort();
+  const mMerge = mKeys.map(m=>allPRs.filter(p=>p.merged_at&&p.created_at.startsWith(m)).length);
+  const mOpen  = mKeys.map(m=>allPRs.filter(p=>!p.merged_at&&p.state==='open'&&p.created_at.startsWith(m)).length);
+
+  Plotly.newPlot('chart-pr-monthly',[
+    {x:mKeys,y:mMerge,name:'Merged',type:'bar',marker:{color:'rgba(63,185,80,.7)',line:{width:0}}},
+    {x:mKeys,y:mOpen, name:'Open',  type:'bar',marker:{color:'rgba(88,166,255,.6)',line:{width:0}}},
+  ],{...PLOTLY_LAYOUT, barmode:'stack',
+     showlegend:true, legend:{font:{color:'#8B949E'},bgcolor:'transparent'}},PLY_CFG);
+
+  // PR size scatter
+  const prSizes = allPRs.filter(p=>p.additions||p.deletions);
+  Plotly.newPlot('chart-pr-size',[{
+    x: prSizes.map(p=>p.additions+p.deletions),
+    y: prSizes.map(p=>p.review_comments||0),
+    mode:'markers',
+    marker:{
+      size:8, opacity:.7,
+      color: prSizes.map(p=>p.merged_at?'#3FB950':p.state==='open'?'#58A6FF':'#8B949E'),
+    },
+    hovertemplate:'Lines: %{x}<br>Review comments: %{y}<extra></extra>',
+  }],{...PLOTLY_LAYOUT,
+      xaxis:{...PLOTLY_LAYOUT.xaxis,title:'Lines changed'},
+      yaxis:{...PLOTLY_LAYOUT.yaxis,title:'Review comments'}},PLY_CFG);
+
+  // PRs table
+  const tbody = document.getElementById('prs-tbody');
+  tbody.innerHTML = allPRs.map(pr=>{
+    const state = pr.merged_at ? 'merged' : pr.state;
+    const cls   = {merged:'badge-jade',open:'badge-blue',closed:'badge-gray'}[state]||'badge-gray';
+    return `<tr>
+      <td class="mono trunc" style="max-width:130px;color:var(--text2);">${(pr.repo_full||'').split('/')[1]||pr.repo_full}</td>
+      <td class="trunc" style="max-width:280px;">${pr.title||'—'}</td>
+      <td><span class="badge ${cls}">${state}</span></td>
+      <td class="mono" style="color:var(--text2);">${pr.author||'—'}</td>
+      <td class="mono" style="color:var(--text2);">${fmtDate(pr.created_at)}</td>
+      <td class="mono" style="color:var(--text2);">${fmtDate(pr.merged_at)}</td>
+      <td class="num" style="font-size:.72rem;">
+        <span style="color:var(--jade)">+${fmtNum(pr.additions)}</span>
+        <span style="color:var(--red)"> -${fmtNum(pr.deletions)}</span>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+/* ── ISSUES ──────────────────────────────────────────────────────────────────*/
+function renderIssues(){
+  const d = dashData;
+  document.getElementById('issues-sub').textContent =
+    `${fmtNum(d.summary.issues_total)} issues · ${d.summary.issue_close_rate}% close rate · avg ${fmtHours(d.summary.avg_issue_close_h)} to close`;
+
+  const allIss = d.recent_issues;
+
+  // Issues by month
+  const mKeys = [...new Set(allIss.map(i=>(i.created_at||'').slice(0,7)).filter(Boolean))].sort();
+  const mOpen   = mKeys.map(m=>allIss.filter(i=>i.created_at?.startsWith(m)).length);
+  const mClosed = mKeys.map(m=>allIss.filter(i=>i.closed_at?.startsWith(m)).length);
+  Plotly.newPlot('chart-issues-monthly',[
+    {x:mKeys,y:mOpen,  name:'Opened',type:'scatter',mode:'lines+markers',line:{color:'#58A6FF',width:2}},
+    {x:mKeys,y:mClosed,name:'Closed',type:'scatter',mode:'lines+markers',line:{color:'#3FB950',width:2}},
+  ],{...PLOTLY_LAYOUT, showlegend:true,
+     legend:{font:{color:'#8B949E'},bgcolor:'transparent'}},PLY_CFG);
+
+  // Close rate by repo
+  const byRepo = {};
+  for(const i of allIss){
+    const r = (i.repo_full||'').split('/')[1]||i.repo_full;
+    if(!byRepo[r]) byRepo[r]={total:0,closed:0};
+    byRepo[r].total++;
+    if(i.state==='closed') byRepo[r].closed++;
+  }
+  const repos   = Object.keys(byRepo).slice(0,10);
+  const rates   = repos.map(r=>Math.round(byRepo[r].closed/byRepo[r].total*100));
+  Plotly.newPlot('chart-issue-close-rate',[{
+    x:rates, y:repos, type:'bar', orientation:'h',
+    marker:{color:rates.map(r=>r>75?'#3FB950':r>50?'#E3B341':'#F85149'),line:{width:0}},
+    hovertemplate:'%{y}<br><b>%{x}% closed</b><extra></extra>',
+    text:rates.map(r=>r+'%'), textposition:'auto',
+  }],{...PLOTLY_LAYOUT,margin:{t:10,r:60,b:30,l:150},
+      xaxis:{...PLOTLY_LAYOUT.xaxis,range:[0,100]}},PLY_CFG);
+
+  // Issues table
+  const tbody = document.getElementById('issues-tbody');
+  tbody.innerHTML = allIss.map(i=>{
+    const cls = i.state==='closed'?'badge-purple':'badge-blue';
+    return `<tr>
+      <td class="mono trunc" style="max-width:120px;color:var(--text2);">${(i.repo_full||'').split('/')[1]||i.repo_full}</td>
+      <td class="trunc" style="max-width:280px;">${i.title||'—'}</td>
+      <td><span class="badge ${cls}">${i.state}</span></td>
+      <td class="mono" style="color:var(--text2);">${i.author||'—'}</td>
+      <td class="mono" style="color:var(--text2);">${fmtDate(i.created_at)}</td>
+      <td class="mono" style="color:var(--text2);">${fmtDate(i.closed_at)}</td>
+      <td class="num">${i.comments||0}</td>
+    </tr>`;
+  }).join('');
+}
+
+/* ── REPOS ───────────────────────────────────────────────────────────────────*/
+function renderRepos(){
+  if(!dashData) return;
+  const repos   = [...dashData.repos];
+  const sortBy  = document.getElementById('repo-sort')?.value||'stars';
+  const sorted  = repos.sort((a,b)=>{
+    if(sortBy==='stars')   return b.stargazers - a.stargazers;
+    if(sortBy==='forks')   return b.forks - a.forks;
+    return (b.updated_at||'') > (a.updated_at||'') ? 1 : -1;
+  });
+
+  document.getElementById('repos-sub').textContent =
+    `${repos.length} repositories · ${repos.filter(r=>!r.is_fork).length} original`;
+
+  document.getElementById('repo-grid').innerHTML = sorted.map(r=>`
+    <div class="repo-card">
+      <div class="repo-name">
+        <a href="https://github.com/${r.full_name}" target="_blank"
+           style="color:inherit;text-decoration:none;">${r.name}</a>
+        ${r.is_fork?'<span class="badge badge-gray" style="font-size:.6rem;margin-left:4px;">fork</span>':''}
+        ${r.is_archived?'<span class="badge badge-amber" style="font-size:.6rem;margin-left:4px;">archived</span>':''}
+      </div>
+      <div class="repo-desc">${r.description||'<span style="color:var(--text3)">No description</span>'}</div>
+      <div class="repo-meta">
+        ${r.language?`<span>
+          <div class="lang-dot-sm" style="background:${langColor(r.language)}"></div>
+          ${r.language}
+        </span>`:''}
+        <span>⭐ ${fmtNum(r.stargazers)}</span>
+        <span>🍴 ${fmtNum(r.forks)}</span>
+        ${r.open_issues?`<span>🐛 ${r.open_issues}</span>`:''}
+      </div>
+    </div>`).join('');
+}
+
+/* ── LANGUAGES ───────────────────────────────────────────────────────────────*/
+function renderLanguages(){
+  const langs  = dashData.languages;
+  const total  = langs.reduce((a,l)=>a+l.total_bytes,0);
+  const top    = langs.slice(0,12);
+
+  // Pie
+  Plotly.newPlot('chart-lang-pie',[{
+    values: top.map(l=>l.total_bytes),
+    labels: top.map(l=>l.language),
+    type:'pie', hole:.4,
+    marker:{colors: top.map(l=>langColor(l.language))},
+    textinfo:'percent',
+    hovertemplate:'%{label}<br>%{percent}<br><b>%{value} bytes</b><extra></extra>',
+  }],{...PLOTLY_LAYOUT, showlegend:true,
+      legend:{font:{color:'#8B949E'},bgcolor:'transparent',orientation:'v'},
+      margin:{t:10,r:10,b:10,l:10}},PLY_CFG);
+
+  // Horizontal bar
+  Plotly.newPlot('chart-lang-bar',[{
+    x: top.map(l=>l.total_bytes),
+    y: top.map(l=>l.language),
+    type:'bar', orientation:'h',
+    marker:{color:top.map(l=>langColor(l.language)),line:{width:0}},
+    text: top.map(l=>fmtBytes(l.total_bytes)),
+    textposition:'auto',
+    hovertemplate:'%{y}<br><b>%{x} bytes</b><extra></extra>',
+  }],{...PLOTLY_LAYOUT, margin:{t:10,r:80,b:30,l:120},
+      yaxis:{...PLOTLY_LAYOUT.yaxis,automargin:true}},PLY_CFG);
+
+  // Stacked bar visual
+  const pcts = top.map(l=>(l.total_bytes/total*100).toFixed(1));
+  document.getElementById('lang-bar-visual').innerHTML = `
+    <div class="chart-card" style="padding:16px;">
+      <div class="chart-title" style="margin-bottom:12px;">Language Bar</div>
+      <div class="lang-bar">${top.map(l=>`
+        <div class="lang-seg" style="width:${(l.total_bytes/total*100).toFixed(2)}%;background:${langColor(l.language)};"
+             title="${l.language}: ${(l.total_bytes/total*100).toFixed(1)}%"></div>`).join('')}
+      </div>
+      <div class="lang-legend">${top.map(l=>`
+        <span class="lang-dot" style="--c:${langColor(l.language)}">
+          <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${langColor(l.language)};flex-shrink:0;"></span>
+          ${l.language}
+        </span>`).join('')}
+      </div>
+    </div>`;
+
+  // Table
+  document.getElementById('lang-tbody').innerHTML = langs.map((l,i)=>`<tr>
+    <td class="num" style="color:var(--text3);">${i+1}</td>
+    <td>
+      <span style="display:inline-flex;align-items:center;gap:8px;">
+        <span style="width:10px;height:10px;border-radius:2px;background:${langColor(l.language)};flex-shrink:0;"></span>
+        ${l.language}
+      </span>
+    </td>
+    <td class="num mono">${fmtBytes(l.total_bytes)}</td>
+    <td class="num mono">${(l.total_bytes/total*100).toFixed(2)}%</td>
+  </tr>`).join('');
+}
+
+/* ── INIT ────────────────────────────────────────────────────────────────────*/
+(async()=>{
+  await loadProfilesList();
+  if(profilesList.length){
+    await loadDashboard(profilesList[0].login);
+  }
+})();
+</script>
+</body>
+</html>
